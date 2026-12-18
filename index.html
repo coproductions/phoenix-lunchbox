@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phoenix's lunchbox</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffc93c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Lunchbox">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ffffff;--ink:#1d1a16;--sun:#ffc93c;--sunink:#1d1a16;--tom:#d93a24;--tomink:#ffffff;--soft:#fff5d9;--line:#ece4cf;--muted:#675f50;--ok:#2f8a46;--card:#ffffff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#151310;--ink:#f6f1e7;--sun:#3b2d07;--sunink:#ffd666;--tom:#ff7a63;--tomink:#1d1a16;--soft:#221d13;--line:#342e22;--muted:#b8ae9b;--ok:#6fcf86;--card:#1c1914}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#151310;--ink:#f6f1e7;--sun:#3b2d07;--sunink:#ffd666;--tom:#ff7a63;--tomink:#1d1a16;--soft:#221d13;--line:#342e22;--muted:#b8ae9b;--ok:#6fcf86;--card:#1c1914}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:600;line-height:1.08;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--tom);outline-offset:2px}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.wrap{max-width:640px;margin:0 auto;padding:0 max(18px,env(safe-area-inset-left)) 28px max(18px,env(safe-area-inset-right))}
+.hero{background:var(--sun);color:var(--sunink);padding-top:max(20px,env(safe-area-inset-top))}
+.hero .wrap{padding-bottom:22px}
+.kick{font-weight:800;font-size:15px;opacity:.85}
+.hero h1{font-size:clamp(34px,9vw,48px);margin:4px 0 6px}
+.meta{font-weight:700;font-size:15px}
+.btn{min-height:46px;border-radius:14px;border:0;padding:10px 18px;font-weight:800;background:var(--tom);color:var(--tomink)}
+.btn.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.btn.ghost{background:transparent;color:inherit;border:2px solid currentColor}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+section[hidden]{display:none}
+h2{font-size:24px;margin:26px 0 12px}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.timers{display:flex;flex-direction:column;gap:6px;padding:8px max(18px,env(safe-area-inset-left));background:var(--tom);color:var(--tomink)}
+.timers:empty{display:none}
+.tm{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:800;max-width:640px;margin:0 auto;width:100%}
+.tm b{font-family:Fredoka,sans-serif;font-size:22px;font-variant-numeric:tabular-nums}
+.tm button{background:transparent;border:2px solid currentColor;border-radius:10px;min-height:36px;padding:2px 10px;font-weight:800}
+.tm.done{animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.55}}
+</style>
+<div class="timers" id="timers" aria-live="polite"></div>
+
+<main id="main">
+
+<style>
+.bento{display:block;width:min(260px,62vw);height:auto;margin:6px 0 4px}
+.herogrid{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+@media(min-width:520px){.herogrid{grid-template-columns:minmax(0,1fr) auto;align-items:end}}
+.check{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.check label{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 14px;min-height:52px}
+.check input{appearance:none;flex:none;width:26px;height:26px;border-radius:8px;border:2.5px solid var(--muted);margin:1px 0 0;display:grid;place-content:center;background:var(--bg)}
+.check input:checked{background:var(--ok);border-color:var(--ok)}
+.check input:checked::after{content:"";width:12px;height:7px;border:3px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.check input:checked+span{text-decoration:line-through;color:var(--muted)}
+.note{background:var(--soft);border-radius:16px;padding:14px 16px;margin-top:14px}
+.note b{display:block;font-family:Fredoka,sans-serif;font-weight:600;font-size:18px;margin-bottom:2px}
+.done-msg{font-family:Fredoka,sans-serif;font-size:20px;color:var(--ok);margin-top:12px}
+.week{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.day{border:2px solid var(--line);background:var(--card);border-radius:14px;padding:8px 6px;text-align:center;min-height:74px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.day small{font-weight:800;font-size:13px;color:var(--muted)}
+.day span{font-size:13px;font-weight:700;line-height:1.2}
+.day.today{border-color:var(--tom);background:var(--soft)}
+</style>
+<section id="today" aria-label="Today">
+  <div class="hero">
+    <div class="wrap herogrid">
+      <div>
+        <div class="kick" id="tdDate"></div>
+        <h1 id="tdTitle"></h1>
+        <div class="meta" id="tdMeta"></div>
+        <div class="row" style="margin-top:14px" id="tdBtns"></div>
+      </div>
+      <svg class="bento" viewBox="0 0 260 170" role="img" aria-label="A packed bento lunch box">
+        <ellipse cx="130" cy="160" rx="112" ry="9" fill="#000" opacity=".12"/>
+        <rect x="10" y="14" width="240" height="140" rx="24" fill="#d93a24"/>
+        <rect x="10" y="14" width="240" height="10" rx="5" fill="#ff6a50" opacity=".6"/>
+        <rect x="22" y="26" width="216" height="116" rx="16" fill="#fff8e8"/>
+        <rect x="30" y="34" width="112" height="100" rx="12" fill="#ffffff" stroke="#efe5cc" stroke-width="2"/>
+        <g fill="#f1ead6"><ellipse cx="50" cy="52" rx="5" ry="3"/><ellipse cx="70" cy="60" rx="5" ry="3"/><ellipse cx="92" cy="50" rx="5" ry="3"/><ellipse cx="116" cy="58" rx="5" ry="3"/><ellipse cx="56" cy="78" rx="5" ry="3"/><ellipse cx="82" cy="84" rx="5" ry="3"/><ellipse cx="108" cy="78" rx="5" ry="3"/><ellipse cx="62" cy="108" rx="5" ry="3"/><ellipse cx="94" cy="112" rx="5" ry="3"/><ellipse cx="124" cy="104" rx="5" ry="3"/></g>
+        <g><rect x="60" y="64" width="34" height="22" rx="8" fill="#c97b3a"/><rect x="60" y="64" width="34" height="8" rx="4" fill="#e0a062"/><rect x="88" y="88" width="34" height="22" rx="8" fill="#c97b3a"/><rect x="88" y="88" width="34" height="8" rx="4" fill="#e0a062"/></g>
+        <rect x="150" y="34" width="80" height="46" rx="12" fill="#ffe7c4" stroke="#efe5cc" stroke-width="2"/>
+        <g><rect x="158" y="42" width="18" height="16" rx="4" fill="#f08a24"/><rect x="180" y="48" width="18" height="16" rx="4" fill="#e57718"/><rect x="202" y="42" width="18" height="16" rx="4" fill="#f08a24"/><rect x="166" y="60" width="18" height="14" rx="4" fill="#e57718"/><rect x="192" y="62" width="18" height="12" rx="4" fill="#f5a04a"/></g>
+        <rect x="150" y="88" width="48" height="46" rx="12" fill="#e5f2dc" stroke="#efe5cc" stroke-width="2"/>
+        <g fill="#3f9b4a"><circle cx="164" cy="104" r="8"/><circle cx="178" cy="100" r="8"/><circle cx="184" cy="114" r="8"/><circle cx="168" cy="120" r="8"/></g>
+        <g fill="#6cc36f"><circle cx="161" cy="101" r="3"/><circle cx="175" cy="97" r="3"/><circle cx="181" cy="111" r="3"/></g>
+        <circle cx="216" cy="111" r="17" fill="#fff" stroke="#efe5cc" stroke-width="2"/>
+        <circle cx="216" cy="111" r="12" fill="#8a4b1f"/>
+        <ellipse cx="212" cy="107" rx="4" ry="2.5" fill="#b36a35"/>
+      </svg>
+    </div>
+  </div>
+  <div class="wrap">
+    <div id="tdBody"></div>
+    <h2>This week</h2>
+    <div class="week" id="week"></div>
+    <p class="small muted">Tap a day to change its lunch.</p>
+  </div>
+</section>
+
+<style>
+.bar{height:12px;border-radius:6px;background:var(--line);display:flex;overflow:hidden;margin:8px 0 2px}
+.bar i{display:block;height:100%;background:var(--tom)}
+.bar u{display:block;height:100%;background:repeating-linear-gradient(45deg,var(--sun) 0 6px,transparent 6px 10px);opacity:.9;text-decoration:none}
+.step{display:block}
+.step .t{font-weight:800}
+.step .d{font-size:15px;color:var(--muted);display:block}
+.step .mins{font-size:14px;font-weight:700}
+.tbtn{margin-top:8px;min-height:40px;border-radius:12px;border:2px solid var(--tom);background:transparent;color:var(--tom);font-weight:800;padding:4px 12px}
+.prog{height:14px;border-radius:7px;background:rgba(0,0,0,.12);overflow:hidden;margin-top:12px;max-width:360px}
+.prog i{display:block;height:100%;background:var(--tom);transition:width .3s}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:6px 0 14px}
+.legend span::before{content:"";display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle;background:var(--tom)}
+.legend span+span::before{background:repeating-linear-gradient(45deg,var(--sun) 0 4px,var(--line) 4px 7px)}
+</style>
+<section id="sunday" aria-label="Sunday prep" hidden>
+  <div class="hero">
+    <div class="wrap">
+      <div class="kick">Sunday prep</div>
+      <h1>About 50 minutes</h1>
+      <div class="meta" id="sunMeta"></div>
+      <div class="prog" aria-hidden="true"><i id="sunProg" style="width:0"></i></div>
+    </div>
+  </div>
+  <div class="wrap">
+    <p>Cook a few building blocks for the week. Most of the time is waiting, so start the long things first and do the short jobs while the oven works.</p>
+    <div class="legend"><span>You working</span><span>Waiting (oven, pot, timer)</span></div>
+    <ul class="check" id="sunList"></ul>
+    <div class="note"><b>Keep it fresh</b>Cooked food is good in the fridge for about 4 days. By Friday, switch to a no-cook lunch.</div>
+    <div class="row" style="margin-top:16px"><button class="btn alt" id="sunReset" type="button">Start over</button></div>
+  </div>
+</section>
+
+<style>
+.cards{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media(min-width:560px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px}
+.card h3{font-size:21px}
+.tag{display:inline-block;font-size:13px;font-weight:800;padding:2px 10px;border-radius:999px;background:var(--soft);margin:6px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;padding:0;list-style:none}
+.chips li{font-size:14px;border:1.5px solid var(--line);border-radius:999px;padding:2px 10px}
+.card ol{margin:0;padding-left:20px;font-size:15px}
+.card p{font-size:14px;margin:8px 0 0;color:var(--muted)}
+.swaps{width:100%;border-collapse:collapse;font-size:15px}
+.swaps td{padding:10px 8px;border-top:1.5px solid var(--line);vertical-align:top}
+.swaps td:first-child{font-weight:800;width:34%}
+details{border:2px solid var(--line);border-radius:16px;padding:12px 16px;margin-top:12px;background:var(--card)}
+summary{font-family:Fredoka,sans-serif;font-size:20px;font-weight:600;cursor:pointer;min-height:32px}
+</style>
+<section id="lunches" aria-label="Lunches" hidden>
+  <div class="hero">
+    <div class="wrap">
+      <div class="kick">No wheat, little dairy</div>
+      <h1>9 lunches</h1>
+      <div class="meta">Each one takes about 5 minutes in the morning.</div>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="cards" id="cards" style="margin-top:18px"></div>
+    <details>
+      <summary>Easy swaps</summary>
+      <table class="swaps"><tbody>
+        <tr><td>Bread</td><td>Rice cakes, gluten-free wraps or bread (check for milk and wheat starch)</td></tr>
+        <tr><td>Crackers</td><td>Rice crackers, corn chips, seed crackers</td></tr>
+        <tr><td>Pasta</td><td>Chickpea, lentil or rice pasta</td></tr>
+        <tr><td>Cheese</td><td>Hummus, guacamole, nut butter. A cheese you know is fine for you, in small amounts</td></tr>
+        <tr><td>Milk, yogurt</td><td>Oat, soy or almond milk; coconut or soy yogurt with added calcium</td></tr>
+        <tr><td>Soy sauce</td><td>Tamari or coconut aminos</td></tr>
+      </tbody></table>
+      <p class="small">Gluten-free is a good start, but some gluten-free food is made with wheat starch. Still check the label for wheat.</p>
+    </details>
+    <details>
+      <summary>Read the label</summary>
+      <p>Allergens are in bold in the ingredients list. Look for wheat (tarwe, blé) and milk (melk, lait). If you see one, skip it (unless it is a dairy food you know is fine).</p>
+      <p><b>Wheat hides in:</b> soy sauce, marinades, breaded food, couscous, bulgur, semolina, spelt, seitan, soups thickened with flour, some sausages, granola bars.</p>
+      <p><b>Dairy hides in:</b> whey, casein, milk solids, butter, many breads, chocolate, ranch dressing, creamy soups.</p>
+    </details>
+    <details>
+      <summary>Packing tips</summary>
+      <p>Use an insulated bag with an ice pack for anything with eggs, meat, rice or mayo. Keep wet and crunchy things apart until lunch. If a food seems to make your skin flare, note it and tell Dad.</p>
+    </details>
+  </div>
+</section>
+
+<style>
+.shopbar{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.cat h3{font-size:19px;margin:22px 0 10px}
+.items{display:flex;flex-wrap:wrap;gap:8px}
+.it{min-height:44px;border-radius:999px;border:2px solid var(--line);background:var(--card);padding:6px 14px;font-weight:700;font-size:15px;display:inline-flex;align-items:center;gap:8px}
+.it[aria-pressed=true]{background:var(--tom);border-color:var(--tom);color:var(--tomink)}
+.it .x{font-weight:800;opacity:.8}
+.add{display:flex;gap:8px;margin-top:18px}
+.add input{flex:1;min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:8px 14px;font-size:16px}
+</style>
+<section id="shop" aria-label="Shopping list" hidden>
+  <div class="hero">
+    <div class="wrap">
+      <div class="kick">Shopping list</div>
+      <h1 id="shopTitle">Nothing yet</h1>
+      <div class="meta">Tap what we need. Then send it to Mom.</div>
+      <div class="shopbar">
+        <button class="btn" id="send" type="button">Send to Mom</button>
+        <button class="btn ghost" id="basics" type="button">Add the basics</button>
+        <button class="btn ghost" id="clear" type="button">Clear</button>
+      </div>
+    </div>
+  </div>
+  <div class="wrap">
+    <form class="add" id="addForm">
+      <input id="addInput" placeholder="Add something else" aria-label="Add an item" autocomplete="off">
+      <button class="btn" type="submit">Add</button>
+    </form>
+    <div id="shopList"></div>
+  </div>
+</section>
+
+</main>
+
+<style>
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;border:0;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:800;font-size:13px;color:var(--muted)}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-current=page]{color:var(--tom)}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.sheet[hidden]{display:none}
+.sheet>div{background:var(--bg);width:100%;max-width:640px;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:85%;overflow-y:auto}
+.sheet h3{font-size:22px;margin-bottom:12px}
+.pick{display:flex;flex-direction:column;gap:8px}
+.pick button{text-align:left;min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:8px 14px;font-weight:800}
+.pick button small{display:block;font-weight:600;color:var(--muted)}
+.pick button[aria-pressed=true]{border-color:var(--tom)}
+textarea{width:100%;min-height:200px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:12px;font-size:16px}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:800;z-index:10;max-width:90%;text-align:center}
+.toast[hidden]{display:none}
+</style>
+<nav aria-label="Sections">
+  <button type="button" data-tab="today"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 11h18M11 11v9M8 3v3M16 3v3"/></svg>Today</button>
+  <button type="button" data-tab="sunday"><svg viewBox="0 0 24 24"><path d="M4 11h16v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6z"/><path d="M2 11h20M9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4"/></svg>Sunday</button>
+  <button type="button" data-tab="lunches"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/></svg>Lunches</button>
+  <button type="button" data-tab="shop"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10.2L20 7H6.2"/><circle cx="9" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/></svg>Shop</button>
+</nav>
+
+<div class="sheet" id="sheet" hidden><div id="sheetBody"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+
+const LUNCHES=[
+ {id:'bowl',name:'Rice bowl',min:5,tag:'Uses Sunday prep',parts:['Rice or quinoa','Chicken or tofu','Roasted veggies','Cucumber','Sesame dressing'],steps:['Scoop a mug of cooked rice or quinoa (about 180 g) into your container.','Add a big handful of chicken or tofu and roasted veggies.','Slice some cucumber on top.','Put 2 tbsp sesame dressing in a little jar on the side.'],note:'Good cold or warmed up.'},
+ {id:'sushi',name:'Lazy sushi bowl',min:5,tag:'Uses Sunday prep',parts:['Rice','Canned tuna or salmon','Mayo','Avocado','Cucumber','Seaweed snacks','Tamari'],steps:['Drain a can of tuna or salmon and mix it with 1 tbsp mayo.','Rice in the container, fish on top.','Add cucumber and half an avocado, sliced. Squeeze lime on the avocado.','Pack seaweed snacks and a little tamari on the side.'],note:'Most mayo has no dairy, but check the label.'},
+ {id:'pb',name:'Peanut butter, upgraded',min:3,tag:'No cooking',parts:['Rice cakes','Peanut butter','Banana or apple','Carrots','Hard-boiled egg'],steps:['Pack 2 or 3 rice cakes in a bag and peanut butter in a small container.','Add a banana, or apple slices with a squeeze of lemon.','Add carrots and a hard-boiled egg.','At lunch, spread and stack so the rice cakes stay crunchy.'],note:'Or roll peanut butter and banana up in a gluten-free wrap.'},
+ {id:'wrap',name:'Turkey hummus wrap',min:5,tag:'No cooking',parts:['Gluten-free wraps','Hummus','Turkey or chicken','Spinach','Cucumber'],steps:['Warm 1 or 2 wraps for 20 seconds in the microwave so they do not crack.','Spread hummus, add turkey or chicken, spinach and cucumber.','Roll tight and wrap in foil.','Add a piece of fruit.'],note:'Check the wraps for milk and wheat starch. No wraps? Use rice cakes and stack them at lunch.'},
+ {id:'box',name:'Snack box',min:5,tag:'No cooking',parts:['Eggs, turkey or nuts','Rice crackers or corn chips','Hummus or guacamole','Veggies and fruit'],steps:['Protein: 2 eggs, turkey slices or nuts.','Crunch: rice crackers, corn chips or roasted chickpeas.','Dip: hummus or guacamole.','Fresh: carrots, cucumber, bell pepper, grapes or berries.']},
+ {id:'pasta',name:'Pasta salad',min:5,tag:'Make the night before',parts:['Chickpea or rice pasta','Cherry tomatoes','Cucumber','Olives','Chickpeas','Olive oil and lemon'],steps:['Night before: cook the pasta, then rinse it with cold water.','Mix in tomatoes, cucumber, olives and chickpeas.','Dress with olive oil and lemon (or pesto) and put it in the fridge.','Morning: stir and pack it.'],night:'Cook the pasta and mix the salad tonight (about 15 minutes).'},
+ {id:'muffin',name:'Egg muffins and fruit',min:2,tag:'Uses Sunday prep',parts:['Egg muffins','Fruit','Veggies or rice crackers'],steps:['Grab 2 or 3 egg muffins from the fridge.','Add a piece of fruit.','Add veggies or rice crackers.'],note:'Only if you made egg muffins on Sunday.'},
+ {id:'thermos',name:'Thermos day',min:8,tag:'Uses leftovers',parts:['Chili, soup or curry','Thermos'],steps:['Fill the thermos with boiling water and wait 5 minutes.','Meanwhile, heat the food until it is steaming.','Pour out the water, add the food, close it tight.','Add a piece of fruit.'],note:'Check soups and chili for flour or cream.'},
+ {id:'left',name:'Leftovers',min:2,tag:'Uses leftovers',parts:["Last night's dinner",'Fruit or veggies'],steps:["Pack a portion of last night's dinner (if it has no wheat or dairy).",'Add fruit or veggies.'],note:'Pack it straight into your lunch box when you clear the table.'}
+];
+
+const SUNDAY=[
+ {t:'Heat the oven to 220°C',hands:1,wait:0,d:'It heats up while you do the next steps.'},
+ {t:'Start the rice or quinoa',hands:3,wait:20,d:'About 300 g dry with water as the package says, or use the rice cooker.'},
+ {t:'Veggie tray',hands:10,wait:28,d:'Cube 2 sweet potatoes, add broccoli or bell peppers. Olive oil and salt. Roast 25 to 30 minutes.'},
+ {t:'Protein tray',hands:5,wait:20,d:'700 g chicken breast (or firm tofu, cubed) with olive oil, salt, paprika and garlic powder. Roast about 20 minutes, until it is 74°C inside and not pink. Thick pieces take longer.'},
+ {t:'Hard-boil 6 eggs',hands:2,wait:10,d:'Lower the eggs into boiling water, cook 10 minutes, then put them in cold water.'},
+ {t:'Cut crunchy veggies',hands:10,wait:0,d:'Carrots, cucumber, peppers. Store with a damp paper towel.'},
+ {t:'Shake the sesame dressing',hands:3,wait:0,d:'3 tbsp tamari, 2 tbsp apple cider vinegar, 1 tbsp sesame oil, 1 tbsp honey, 1 tsp grated ginger in a jar. Shake.'},
+ {t:'Cool and pack',hands:10,wait:0,d:'Let things cool a little, then into containers in the fridge.'},
+ {t:'Bonus: egg muffins',hands:8,wait:20,opt:true,d:'After the trays come out, turn the oven to 175°C. Whisk 10 eggs with salt, pepper, spinach, peppers and ham. Greased muffin tin, 20 minutes.'}
+];
+
+const SHOP=[
+ {cat:'Bread swaps and grains',items:['Rice','Quinoa','Rice cakes','Gluten-free wraps','Rice crackers','Corn chips','Chickpea or rice pasta']},
+ {cat:'Protein',items:['Eggs (12)','Chicken breast (700 g)','Firm tofu','Canned tuna or salmon','Deli turkey','Hummus','Peanut butter','Canned chickpeas','Nuts']},
+ {cat:'Fruit and veggies',items:['Sweet potatoes','Broccoli','Bell peppers','Cucumbers','Carrots','Spinach','Avocados','Cherry tomatoes','Apples','Bananas','Berries','Grapes','Lemons','Limes']},
+ {cat:'Pantry',items:['Tamari','Apple cider vinegar','Sesame oil','Olive oil','Honey','Mayo','Olives','Fresh ginger','Pesto']},
+ {cat:'Snacks and drinks',items:['Seaweed snacks','Roasted chickpeas','Dairy-free yogurt (with calcium)','Oat or soy milk (with calcium)']}
+];
+const BASICS=['Rice','Rice cakes','Gluten-free wraps','Rice crackers','Eggs (12)','Chicken breast (700 g)','Deli turkey','Hummus','Sweet potatoes','Broccoli','Cucumbers','Carrots','Spinach','Avocados','Apples','Bananas','Grapes'];
+
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const SHORT=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const dkey=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+const weekKey=()=>{const d=new Date();d.setDate(d.getDate()-d.getDay());return dkey(d)};
+
+const KEY='phx-lunch-v1';
+let S={plan:{1:'bowl',2:'wrap',3:'sushi',4:'muffin',5:'box'},need:[],custom:[],sun:{},sunWeek:'',packed:{},packedDay:'',tab:'today',draft:'',timers:[]};
+try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&typeof v==='object')S=Object.assign(S,v)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const fresh=()=>{
+  if(S.sunWeek!==weekKey()){S.sun={};S.sunWeek=weekKey()}
+  if(S.packedDay!==dkey(new Date())){S.packed={};S.packedDay=dkey(new Date())}
+};
+const L=id=>LUNCHES.find(x=>x.id===id)||LUNCHES[0];
+
+let toastT;
+const toast=msg=>{const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)};
+const openSheet=html=>{$('#sheetBody').innerHTML=html;$('#sheet').hidden=false};
+const closeSheet=()=>{$('#sheet').hidden=true};
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.closest('[data-close]'))closeSheet()});
+
+/* ---------- Today ---------- */
+function renderToday(){
+  fresh();
+  const d=new Date(),wd=d.getDay();
+  $('#tdDate').textContent=DAYS[wd]+', '+MONTHS[d.getMonth()]+' '+d.getDate();
+  const btns=$('#tdBtns'),body=$('#tdBody');
+  const tw=(wd+1)%7,tomorrow=S.plan[tw]?L(S.plan[tw]):null;
+  let html='';
+  if(S.plan[wd]){
+    const l=L(S.plan[wd]);
+    $('#tdTitle').textContent=l.name;
+    $('#tdMeta').textContent='About '+l.min+' minutes · '+l.tag;
+    btns.innerHTML='<button class="btn ghost" type="button" data-pick="'+wd+'">Swap lunch</button>';
+    const steps=[...l.steps,'Ice pack in the lunch bag'];
+    const all=steps.every((s,i)=>S.packed[i]);
+    html+='<h2>Pack it</h2><ul class="check">'+steps.map((s,i)=>'<li><label><input type="checkbox" id="pk'+i+'" data-pk="'+i+'"'+(S.packed[i]?' checked':'')+'><span>'+esc(s)+'</span></label></li>').join('')+'</ul>';
+    if(all)html+='<div class="done-msg">Packed. Have a good day!</div>';
+    if(l.note)html+='<p class="small muted">'+esc(l.note)+'</p>';
+    if(wd===5&&l.tag==='Uses Sunday prep')html+='<div class="note"><b>Friday check</b>Sunday\'s cooked food is about 5 days old now. If it smells off, swap to a no-cook lunch.</div>';
+  }else if(wd===6){
+    $('#tdTitle').textContent='No school today';
+    $('#tdMeta').textContent='Check the fridge and update the shopping list for the week.';
+    btns.innerHTML='<button class="btn" type="button" data-go="shop">Shopping list</button>';
+  }else{
+    $('#tdTitle').textContent='Prep day';
+    $('#tdMeta').textContent='About 50 minutes of cooking sets up the whole week.';
+    btns.innerHTML='<button class="btn" type="button" data-go="sunday">Start Sunday prep</button>';
+  }
+  if(tomorrow){
+    if(tomorrow.night)html+='<div class="note"><b>Tonight</b>Tomorrow is '+esc(tomorrow.name.toLowerCase())+'. '+esc(tomorrow.night)+'</div>';
+    else html+='<div class="note"><b>Tomorrow</b>'+esc(tomorrow.name)+' · about '+tomorrow.min+' minutes.</div>';
+  }
+  body.innerHTML=html;
+  $('#week').innerHTML=[1,2,3,4,5].map(i=>'<button type="button" class="day'+(i===wd?' today':'')+'" data-pick="'+i+'"><small>'+SHORT[i]+'</small><span>'+esc(L(S.plan[i]).name)+'</span></button>').join('');
+}
+document.addEventListener('change',e=>{
+  const pk=e.target.dataset.pk;
+  if(pk!==undefined){S.packed[pk]=e.target.checked;save();renderToday()}
+  const sn=e.target.dataset.sun;
+  if(sn!==undefined){S.sun[sn]=e.target.checked;save();renderSunMeta()}
+});
+function pickFor(day){
+  openSheet('<h3>Lunch for '+DAYS[day]+'</h3><div class="pick">'+LUNCHES.map(l=>'<button type="button" data-set="'+l.id+'" data-day="'+day+'" aria-pressed="'+(S.plan[day]===l.id)+'">'+esc(l.name)+'<small>'+esc(l.tag)+' · about '+l.min+' min</small></button>').join('')+'</div>');
+}
+
+/* ---------- Sunday ---------- */
+const maxT=Math.max(...SUNDAY.map(s=>s.hands+s.wait));
+function renderSunday(){
+  fresh();
+  $('#sunList').innerHTML=SUNDAY.map((s,i)=>{
+    const mins=s.hands+' min'+(s.wait?' + '+s.wait+' min waiting':'');
+    return '<li><label class="step"><span style="display:flex;gap:12px"><input type="checkbox" id="sn'+i+'" data-sun="'+i+'"'+(S.sun[i]?' checked':'')+'><span><span class="t">'+esc(s.t)+'</span> <span class="mins muted">'+mins+'</span><span class="d">'+esc(s.d)+'</span>'
+      +'<span class="bar" aria-hidden="true"><i style="width:'+(s.hands/maxT*100)+'%"></i><u style="width:'+(s.wait/maxT*100)+'%"></u></span>'
+      +(s.wait?'<button type="button" class="tbtn" data-timer="'+i+'">Start '+s.wait+' min timer</button>':'')
+      +'</span></span></label></li>';
+  }).join('');
+  renderSunMeta();
+}
+function renderSunMeta(){
+  const core=SUNDAY.filter(s=>!s.opt),done=SUNDAY.filter((s,i)=>S.sun[i]).length;
+  const hands=core.reduce((a,s)=>a+s.hands,0);
+  $('#sunMeta').textContent=done+' of '+SUNDAY.length+' done · '+hands+' minutes of actual work, plus 30 for egg muffins';
+  $('#sunProg').style.width=(done/SUNDAY.length*100)+'%';
+}
+$('#sunReset').addEventListener('click',()=>{S.sun={};save();renderSunday()});
+
+/* ---------- Timers ---------- */
+// Saved in S.timers so they survive a reload. Ones that ended over 12 hours ago are dropped.
+let timers=(Array.isArray(S.timers)?S.timers:[]).filter(t=>t&&t.end>Date.now()-432e5),ac=null,tick=null;
+const saveTimers=()=>{S.timers=timers;save()};
+const beep=()=>{try{if(!ac)return;const t=ac.currentTime;[0,.35,.7].forEach(o=>{const g=ac.createGain(),os=ac.createOscillator();os.frequency.value=880;g.gain.setValueAtTime(.0001,t+o);g.gain.exponentialRampToValueAtTime(.3,t+o+.02);g.gain.exponentialRampToValueAtTime(.0001,t+o+.28);os.connect(g).connect(ac.destination);os.start(t+o);os.stop(t+o+.3)})}catch(e){}try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}};
+function startTimer(i){
+  try{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(A)ac=new A()}ac&&ac.resume&&ac.resume()}catch(e){}
+  const s=SUNDAY[i];
+  timers.push({id:Date.now()+Math.random(),label:s.t,end:Date.now()+s.wait*60000,done:false});
+  saveTimers();
+  renderTimers();
+  if(!tick)tick=setInterval(renderTimers,1000);
+  toast(s.wait+' minute timer started');
+}
+function renderTimers(){
+  const now=Date.now();
+  timers.forEach(t=>{if(!t.done&&now>=t.end){t.done=true;saveTimers();beep()}});
+  $('#timers').innerHTML=timers.map(t=>{
+    const left=Math.max(0,Math.round((t.end-now)/1000)),m=Math.floor(left/60),s=left%60;
+    return '<div class="tm'+(t.done?' done':'')+'"><span>'+esc(t.label)+'</span><span class="row"><b>'+(t.done?'Done!':m+':'+String(s).padStart(2,'0'))+'</b><button type="button" data-stop="'+t.id+'">'+(t.done?'OK':'Stop')+'</button></span></div>';
+  }).join('');
+  if(!timers.length&&tick){clearInterval(tick);tick=null}
+}
+
+/* ---------- Lunches ---------- */
+function renderLunches(){
+  $('#cards').innerHTML=LUNCHES.map((l,n)=>'<article class="card"><h3>'+(n+1)+'. '+esc(l.name)+'</h3><span class="tag">'+esc(l.tag)+' · '+l.min+' min</span><ul class="chips">'+l.parts.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul><ol>'+l.steps.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol>'+(l.note?'<p>'+esc(l.note)+'</p>':'')+'</article>').join('');
+}
+
+/* ---------- Shop ---------- */
+function renderShop(){
+  const need=new Set(S.need);
+  const n=S.need.length;
+  $('#shopTitle').textContent=n?n+' thing'+(n>1?'s':'')+' to buy':'Nothing yet';
+  const cats=SHOP.map(c=>({cat:c.cat,items:c.items.map(x=>({name:x,custom:false}))}));
+  if(S.custom.length)cats.push({cat:'Extra',items:S.custom.map(x=>({name:x,custom:true}))});
+  $('#shopList').innerHTML=cats.map(c=>'<div class="cat"><h3>'+esc(c.cat)+'</h3><div class="items">'+c.items.map(it=>'<button type="button" class="it" data-item="'+esc(it.name)+'" aria-pressed="'+need.has(it.name)+'">'+esc(it.name)+(it.custom?'<span class="x" data-del="'+esc(it.name)+'" aria-label="Remove">×</span>':'')+'</button>').join('')+'</div></div>').join('');
+  $('#addInput').value=S.draft||'';
+}
+function listText(){
+  const need=new Set(S.need);
+  const groups=SHOP.map(c=>({cat:c.cat,items:c.items.filter(x=>need.has(x))}));
+  groups.push({cat:'Extra',items:S.custom.filter(x=>need.has(x))});
+  const body=groups.filter(g=>g.items.length).map(g=>g.cat+':\n'+g.items.map(x=>'- '+x).join('\n')).join('\n\n');
+  return 'Hi Mom! Here is what I need for school lunches this week:\n\n'+body+'\n\nPlease check labels: no wheat and no milk (look for them in bold in the ingredients)'+(need.has('Pesto')?'. Normal pesto is fine':'')+'. Thank you!';
+}
+async function sendList(){
+  if(!S.need.length){toast('Tap the things we need first');return}
+  const text=listText();
+  try{if(navigator.share){await navigator.share({title:'Shopping list',text});return}}catch(e){if(e&&e.name==='AbortError')return}
+  let copied=false;
+  try{await navigator.clipboard.writeText(text);copied=true}catch(e){}
+  openSheet('<h3>Send to Mom</h3><p class="small muted">'+(copied?'Copied! Paste it into a message to Mom.':'Copy this and paste it into a message to Mom.')+'</p><textarea id="shareText" readonly>'+esc(text)+'</textarea><div class="row" style="margin-top:12px"><button class="btn" type="button" id="copyAgain">Copy</button><button class="btn alt" type="button" data-close>Done</button></div>');
+}
+$('#send').addEventListener('click',sendList);
+$('#basics').addEventListener('click',()=>{S.need=[...new Set([...S.need,...BASICS])];save();renderShop();toast('Basics added. Remove what you already have.')});
+let lastCleared=null;
+$('#clear').addEventListener('click',()=>{if(!S.need.length)return;lastCleared=S.need;S.need=[];save();renderShop();showUndo()});
+function showUndo(){const t=$('#toast');t.innerHTML='List cleared. <u data-undo style="cursor:pointer">Undo</u>';t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,5000)}
+$('#toast').addEventListener('click',e=>{if(e.target.closest('[data-undo]')&&lastCleared){S.need=lastCleared;lastCleared=null;save();renderShop();$('#toast').hidden=true}});
+$('#addForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const v=$('#addInput').value.trim().slice(0,60);
+  if(!v)return;
+  if(!S.custom.includes(v)&&!SHOP.some(c=>c.items.includes(v)))S.custom.push(v);
+  if(!S.need.includes(v))S.need.push(v);
+  S.draft='';save();renderShop();
+});
+$('#addInput').addEventListener('input',e=>{S.draft=e.target.value;save()});
+
+/* ---------- Global clicks ---------- */
+document.addEventListener('click',e=>{
+  const el=e.target;
+  const del=el.closest('[data-del]');
+  if(del){e.stopPropagation();const v=del.dataset.del;S.custom=S.custom.filter(x=>x!==v);S.need=S.need.filter(x=>x!==v);save();renderShop();return}
+  const it=el.closest('[data-item]');
+  if(it){const v=it.dataset.item;S.need=S.need.includes(v)?S.need.filter(x=>x!==v):[...S.need,v];save();renderShop();return}
+  const tb=el.closest('[data-timer]');
+  if(tb){e.preventDefault();startTimer(+tb.dataset.timer);return}
+  const st=el.closest('[data-stop]');
+  if(st){timers=timers.filter(t=>String(t.id)!==st.dataset.stop);saveTimers();renderTimers();return}
+  const pk=el.closest('[data-pick]');
+  if(pk){pickFor(+pk.dataset.pick);return}
+  const set=el.closest('[data-set]');
+  if(set){if(+set.dataset.day===new Date().getDay()&&S.plan[set.dataset.day]!==set.dataset.set)S.packed={};S.plan[set.dataset.day]=set.dataset.set;save();closeSheet();renderToday();return}
+  const go=el.closest('[data-go]');
+  if(go){show(go.dataset.go);return}
+  if(el.id==='copyAgain'){const ta=$('#shareText');try{navigator.clipboard.writeText(ta.value).then(()=>toast('Copied'),()=>{ta.select();toast('Select all and copy')})}catch(err){ta.select()}return}
+  const tab=el.closest('nav [data-tab]');
+  if(tab)show(tab.dataset.tab);
+});
+
+/* ---------- Tabs ---------- */
+const R={today:renderToday,sunday:renderSunday,lunches:renderLunches,shop:renderShop};
+function show(tab){
+  if(!R[tab])tab='today';
+  S.tab=tab;save();
+  for(const id in R)$('#'+id).hidden=id!==tab;
+  document.querySelectorAll('nav [data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab?'page':'false'));
+  R[tab]();
+  $('#main').scrollTop=0;
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&R[S.tab])R[S.tab]()});
+
+show(S.tab);
+if(timers.length){renderTimers();tick=setInterval(renderTimers,1000)}
+
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
